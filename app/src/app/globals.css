@@ -98,6 +98,9 @@ body {
   font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  /* rede de segurança: nome/partido de candidato vem do TSE, fora do
+     nosso controle de tamanho — nunca deixar isso rolar a página de lado */
+  overflow-x: hidden;
 }
 
 h1,

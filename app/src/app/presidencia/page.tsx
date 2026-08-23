@@ -21,19 +21,21 @@ export default function PresidenciaPage() {
               href={`/presidencia/${c.id}`}
               className="flex items-center justify-between gap-4 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] px-4 py-4 transition-colors hover:border-[var(--brand)]"
             >
-              <div className="flex items-center gap-3">
-                <span className="mono flex h-10 w-10 flex-none items-center justify-center rounded-full bg-[var(--brand-soft)] font-bold text-[var(--brand-ink)]">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="mono flex h-10 min-w-10 flex-none items-center justify-center rounded-full bg-[var(--brand-soft)] px-1.5 text-sm font-bold text-[var(--brand-ink)]">
                   {c.numero}
                 </span>
-                <div>
-                  <p className="font-bold">{c.nomeUrna}</p>
-                  <p className="text-sm text-[var(--muted)]">
+                <div className="min-w-0">
+                  <p className="truncate font-bold">{c.nomeUrna}</p>
+                  <p className="truncate text-sm text-[var(--muted)]">
                     {c.partido}
                     {c.coligacao ? ` · ${c.coligacao}` : ""}
                   </p>
                 </div>
               </div>
-              <span className="text-sm text-[var(--muted)]">Ver ficha →</span>
+              <span className="flex-none text-sm text-[var(--muted)]">
+                Ver ficha →
+              </span>
             </Link>
           </li>
         ))}

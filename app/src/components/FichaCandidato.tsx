@@ -9,11 +9,11 @@ export default function FichaCandidato({ candidato }: { candidato: Candidato }) 
   return (
     <div className="flex flex-col gap-8">
       <header className="flex items-start gap-4">
-        <span className="mono flex h-14 w-14 flex-none items-center justify-center rounded-full bg-[var(--brand-soft)] text-lg font-bold text-[var(--brand-ink)]">
+        <span className="mono flex h-14 min-w-14 flex-none items-center justify-center rounded-full bg-[var(--brand-soft)] px-2 text-base font-bold text-[var(--brand-ink)]">
           {c.numero}
         </span>
-        <div>
-          <h1 className="text-2xl">{c.nomeUrna}</h1>
+        <div className="min-w-0">
+          <h1 className="text-2xl break-words">{c.nomeUrna}</h1>
           <p className="text-[var(--muted)]">
             {c.nomeCompleto} · {CARGOS[c.cargo].nome}
             {c.uf !== "BR" ? ` — ${c.uf}` : ""}
