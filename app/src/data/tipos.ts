@@ -34,6 +34,7 @@ export interface DadoComFonte<T> {
 export interface CandidaturaAnterior {
   ano: string;
   cargo: string;
+  uf: string;
   resultado: string;
 }
 

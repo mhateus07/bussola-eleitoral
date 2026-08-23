@@ -56,5 +56,15 @@ export function criarSchema() {
       proposta_dt_geracao TEXT,
       atualizado_em TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS candidaturas_anteriores (
+      cpf TEXT NOT NULL,
+      ano INTEGER NOT NULL,
+      cargo TEXT NOT NULL,
+      uf TEXT NOT NULL,
+      resultado TEXT,
+      dt_geracao TEXT NOT NULL,
+      PRIMARY KEY (cpf, ano, cargo, uf)
+    );
   `);
 }

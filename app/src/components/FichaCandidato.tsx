@@ -56,21 +56,36 @@ export default function FichaCandidato({ candidato }: { candidato: Candidato }) 
         {c.caminhoPolitico.length === 0 ? (
           <p className="italic text-[var(--faint)]">Não informado</p>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {c.caminhoPolitico.map((item, i) => (
-              <li
-                key={i}
-                className="flex items-baseline gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] px-4 py-2"
+          <>
+            <ul className="flex flex-col gap-2">
+              {c.caminhoPolitico.map((item, i) => (
+                <li
+                  key={i}
+                  className="flex items-baseline gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] px-4 py-2"
+                >
+                  <span className="mono text-sm font-bold text-[var(--brand-ink)]">
+                    {item.ano}
+                  </span>
+                  <span>
+                    {item.cargo}
+                    {item.uf !== c.uf ? ` — ${item.uf}` : ""} — {item.resultado}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-[var(--faint)]">
+              Fonte:{" "}
+              <a
+                href="https://dadosabertos.tse.jus.br/dataset/candidatos-2026"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline"
               >
-                <span className="mono text-sm font-bold text-[var(--brand-ink)]">
-                  {item.ano}
-                </span>
-                <span>
-                  {item.cargo} — {item.resultado}
-                </span>
-              </li>
-            ))}
-          </ul>
+                Portal de Dados Abertos do TSE
+              </a>{" "}
+              — candidaturas de pleitos anteriores (2018, 2020, 2022) cruzadas por CPF.
+            </p>
+          </>
         )}
       </section>
     </div>

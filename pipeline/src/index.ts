@@ -1,12 +1,14 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { mkdirSync } from "node:fs";
+import { inArray } from "drizzle-orm";
 import { db, criarSchema } from "./db/client.js";
-import { candidatos } from "./db/schema.js";
+import { candidatos, candidaturasAnteriores } from "./db/schema.js";
 import { ingerirCandidatos } from "./ingest/candidatos.js";
 import { ingerirBens } from "./ingest/bens.js";
 import { ingerirFinancas } from "./ingest/financas.js";
 import { ingerirPropostaGoverno, type PropostaPorCandidato } from "./ingest/propostas.js";
+import { ingerirHistorico } from "./ingest/historico.js";
 import { ufsFase1 } from "./sources.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -48,6 +50,11 @@ async function main() {
     for (const [sq, v] of doUf) propostas.set(sq, v);
   }
   console.log(`  ${propostas.size} propostas de governo encontradas.`);
+
+  console.log("→ Caminho na política (ciclos anteriores por CPF)...");
+  const cpfs = new Set(registros.map((r) => r.cpf));
+  const historico = await ingerirHistorico(DATA_DIR, cpfs);
+  console.log(`  ${historico.length} candidaturas anteriores encontradas.`);
 
   const agora = new Date().toISOString();
   let gravados = 0;
@@ -107,6 +114,22 @@ async function main() {
       })
       .run();
     gravados++;
+  }
+
+  if (cpfs.size > 0) {
+    db.delete(candidaturasAnteriores).where(inArray(candidaturasAnteriores.cpf, [...cpfs])).run();
+    for (const h of historico) {
+      db.insert(candidaturasAnteriores)
+        .values({
+          cpf: h.cpf,
+          ano: h.ano,
+          cargo: h.cargo,
+          uf: h.uf,
+          resultado: h.resultado,
+          dtGeracao: h.dtGeracao,
+        })
+        .run();
+    }
   }
 
   console.log(`\nOK — ${gravados} candidaturas gravadas em ${path.join("pipeline", "data", "bussola.db")}`);

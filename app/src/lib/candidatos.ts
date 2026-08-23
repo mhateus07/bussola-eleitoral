@@ -1,21 +1,24 @@
 import "server-only";
 import type { CandidatoRow } from "./db";
-import { buscarCandidatoPorSq, buscarCandidatos } from "./db";
-import type { Candidato, CargoSlug } from "@/data/tipos";
+import { buscarCandidatoPorSq, buscarCandidatos, buscarHistoricoPorCpf } from "./db";
+import type { Candidato, CandidaturaAnterior, CargoSlug } from "@/data/tipos";
 import { slugCandidato, sqCandidatoDoSlug } from "./slug";
+import { linkDivulgaCandContas } from "./divulgacandcontas";
 
-const FONTE_CANDIDATOS = {
-  nome: "Portal de Dados Abertos do TSE — Candidatos 2026",
-  link: "https://dadosabertos.tse.jus.br/dataset/candidatos-2026",
-};
-const FONTE_BENS = {
-  nome: "Portal de Dados Abertos do TSE — Bens de Candidatos 2026",
-  link: "https://dadosabertos.tse.jus.br/dataset/candidatos-2026",
-};
-const FONTE_FINANCAS = {
-  nome: "Portal de Dados Abertos do TSE — Prestação de Contas Eleitorais 2026",
-  link: "https://dadosabertos.tse.jus.br/dataset/prestacao-de-contas-eleitorais-2026",
-};
+function titleCase(texto: string): string {
+  return texto
+    .toLowerCase()
+    .split(" ")
+    .map((p) => (p.length > 2 ? p[0].toUpperCase() + p.slice(1) : p))
+    .join(" ");
+}
+
+// nome da fonte por seção; o link vai sempre pra ficha do candidato no
+// DivulgaCandContas (mesma página tem registro, bens, contas e propostas —
+// ver linkDivulgaCandContas), não pro dataset genérico em lote.
+const FONTE_CANDIDATOS_NOME = "TSE — DivulgaCandContas (ficha oficial do candidato)";
+const FONTE_BENS_NOME = "TSE — DivulgaCandContas — Bens do Candidato";
+const FONTE_FINANCAS_NOME = "TSE — DivulgaCandContas — Prestação de Contas";
 const FONTE_PROPOSTA_NOME = "TSE — Proposta de Governo (documento oficial)";
 
 function formatarDataHora(dtGeracao: string | null): string | undefined {
@@ -27,7 +30,18 @@ function formatarDataHora(dtGeracao: string | null): string | undefined {
   return `${y}-${m}-${d}`;
 }
 
-export function mapRowParaCandidato(row: CandidatoRow): Candidato {
+export function mapRowParaCandidato(row: CandidatoRow, incluirHistorico = false): Candidato {
+  const caminhoPolitico: CandidaturaAnterior[] = incluirHistorico
+    ? buscarHistoricoPorCpf(row.cpf).map((h) => ({
+        ano: String(h.ano),
+        cargo: titleCase(h.cargo),
+        uf: h.uf,
+        resultado: h.resultado ? titleCase(h.resultado) : "Resultado não informado",
+      }))
+    : [];
+
+  const linkFicha = linkDivulgaCandContas(row.sq_candidato, row.uf);
+
   return {
     id: slugCandidato(row.sq_candidato, row.nome_urna),
     cargo: row.cargo as CargoSlug,
@@ -39,32 +53,32 @@ export function mapRowParaCandidato(row: CandidatoRow): Candidato {
     coligacao: row.coligacao_nome ?? undefined,
     escolaridade: {
       valor: row.escolaridade,
-      fonte: FONTE_CANDIDATOS.nome,
-      link: FONTE_CANDIDATOS.link,
+      fonte: FONTE_CANDIDATOS_NOME,
+      link: linkFicha,
       data: formatarDataHora(row.cand_dt_geracao),
     },
     situacao: {
       valor: row.situacao_candidatura,
-      fonte: FONTE_CANDIDATOS.nome,
-      link: FONTE_CANDIDATOS.link,
+      fonte: FONTE_CANDIDATOS_NOME,
+      link: linkFicha,
       data: formatarDataHora(row.cand_dt_geracao),
     },
     bensTotal: {
       valor: row.bens_total,
-      fonte: FONTE_BENS.nome,
-      link: FONTE_BENS.link,
+      fonte: FONTE_BENS_NOME,
+      link: linkFicha,
       data: formatarDataHora(row.bens_dt_geracao),
     },
     receitasTotal: {
       valor: row.receitas_total,
-      fonte: FONTE_FINANCAS.nome,
-      link: FONTE_FINANCAS.link,
+      fonte: FONTE_FINANCAS_NOME,
+      link: linkFicha,
       data: formatarDataHora(row.financas_dt_geracao),
     },
     gastosTotal: {
       valor: row.despesas_total,
-      fonte: FONTE_FINANCAS.nome,
-      link: FONTE_FINANCAS.link,
+      fonte: FONTE_FINANCAS_NOME,
+      link: linkFicha,
       data: formatarDataHora(row.financas_dt_geracao),
     },
     propostaGoverno: row.proposta_governo_arquivo
@@ -75,20 +89,20 @@ export function mapRowParaCandidato(row: CandidatoRow): Candidato {
           data: row.proposta_dt_geracao?.slice(0, 10),
         }
       : { valor: null, fonte: FONTE_PROPOSTA_NOME },
-    caminhoPolitico: [],
+    caminhoPolitico,
   };
 }
 
 export function listarCandidatos(filtro: { uf?: string; cargo?: string }): Candidato[] {
-  return buscarCandidatos(filtro).map(mapRowParaCandidato);
+  return buscarCandidatos(filtro).map((row) => mapRowParaCandidato(row));
 }
 
 export function listarCandidatosPresidente(): Candidato[] {
-  return buscarCandidatos({ uf: "BR", cargo: "presidente" }).map(mapRowParaCandidato);
+  return buscarCandidatos({ uf: "BR", cargo: "presidente" }).map((row) => mapRowParaCandidato(row));
 }
 
 export function buscarCandidatoPorSlug(slug: string): Candidato | undefined {
   const sq = sqCandidatoDoSlug(slug);
   const row = buscarCandidatoPorSq(sq);
-  return row ? mapRowParaCandidato(row) : undefined;
+  return row ? mapRowParaCandidato(row, true) : undefined;
 }

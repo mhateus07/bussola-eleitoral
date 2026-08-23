@@ -62,3 +62,18 @@ export function buscarCandidatoPorSq(sqCandidato: string): CandidatoRow | undefi
     .prepare("SELECT * FROM candidatos WHERE sq_candidato = ?")
     .get(sqCandidato) as CandidatoRow | undefined;
 }
+
+export interface CandidaturaAnteriorRow {
+  ano: number;
+  cargo: string;
+  uf: string;
+  resultado: string | null;
+}
+
+export function buscarHistoricoPorCpf(cpf: string): CandidaturaAnteriorRow[] {
+  return getDb()
+    .prepare(
+      "SELECT ano, cargo, uf, resultado FROM candidaturas_anteriores WHERE cpf = ? ORDER BY ano DESC",
+    )
+    .all(cpf) as unknown as CandidaturaAnteriorRow[];
+}

@@ -27,6 +27,7 @@ gitignorado — são ~200MB+ de dados baixados, nunca commitar).
 | Bens declarados (total) | `bem_candidato` | Soma de `VR_BEM_CANDIDATO` por candidato |
 | Receitas/despesas de campanha (total) | `prestacao_de_contas_eleitorais_candidatos` | Despesa só tem `SQ_PRESTADOR_CONTAS`; o vínculo com o candidato vem de `receitas_candidatos` (ver `src/ingest/financas.ts`) |
 | Proposta de governo | `proposta_governo_{UF}.zip` | PDF por candidato — não extraímos texto (evita resumo por IA não rotulado); guardamos o PDF oficial |
+| Caminho na política | `consulta_cand_{2022,2020,2018}` | Cruzado por CPF contra ciclos anteriores (2 gerais + 1 municipal); resultado vem de `DS_SIT_TOT_TURNO` — ver `src/ingest/historico.ts` |
 
 Todo campo "placeholder" do TSE (`#NE`, `#NULO`, `-1`, `-3`, `-4`) é
 normalizado para `null` (`src/lib/csv.ts`) — a UI mostra "não informado",
@@ -46,10 +47,13 @@ nunca um valor inferido.
 - `NR_CPF_CANDIDATO` vem **sem máscara** no CSV (é dado público do TSE,
   usado aqui só como chave interna anti-homônimo — ver CLAUDE.md regra 4).
   Nunca expor cru numa resposta de API pública nem na UI.
-- Não existe link estável e previsível para a ficha de um candidato no
-  DivulgaCandContas (SPA em Angular com rotas não óbvias) — por ora a
-  "fonte" de cada campo aponta pro dataset oficial + data de geração do
-  arquivo. Refinar isso é um próximo passo, não um bloqueador.
+- **Link por candidato no DivulgaCandContas** (não documentado, achado
+  navegando o site manualmente): `#/candidato/{REGIAO}/{UF}/20322002026/
+  {SQ_CANDIDATO}/2026/{UF}`, onde REGIAO é a macro-região IBGE do estado
+  (ou `BRASIL` pra presidente) e `20322002026` é o código fixo da eleição
+  geral 2026 (confirmado em Governador de 3 regiões + Presidente). O app
+  monta esse link em `app/src/lib/divulgacandcontas.ts` — se o TSE trocar
+  essa rota num redesign do site, é o primeiro lugar pra olhar.
 
 ## Banco
 
@@ -67,11 +71,29 @@ Pra produção, a ideia é trocar SQLite por Postgres (a VPS Contabo do dono
 do projeto já está disponível pra isso) — o Drizzle facilita a troca de
 driver sem reescrever o schema/queries na maior parte.
 
+## Reingestão periódica
+
+O TSE atualiza os datasets **4x/dia** durante o período eleitoral — rodar
+`npm run ingest` de novo é seguro a qualquer momento: candidatos usam
+upsert por `sq_candidato` e o histórico é substituído por CPF a cada run
+(nunca duplica, nunca deixa lixo de execuções antigas).
+
+Ainda não há agendamento automático rodando — hoje é `npm run ingest`
+manual. Quando o app for pra VPS, agendar via `cron` (ajustar os caminhos):
+
+```cron
+# 4x/dia, alinhado com a frequência de atualização do TSE
+0 */6 * * * cd /caminho/para/bussola-eleitoral/pipeline && npm run ingest >> /var/log/bussola-ingest.log 2>&1
+```
+
+Vale rodar com `--uf=` restrito nos primeiros testes de cron (mais rápido
+pra confirmar que o agendamento dispara certo) antes de deixar o escopo
+completo (Fase 1) automático.
+
 ## Próximos passos (fora do escopo desta ingestão)
 
-- Servir esses dados pro app Next.js (hoje ele usa `mock-candidatos.ts`)
-  via uma camada de API ou client de DB compartilhado.
-- Job agendado (cron) pra re-rodar a ingestão periodicamente — o TSE
-  atualiza os datasets 4x/dia durante o período eleitoral.
 - Camada sensível (processos, TCU) — Fase 1b, exige validação jurídica
   antes (ver CLAUDE.md).
+- Fase 1c — Senador e Deputados (federal/estadual), mesma arquitetura de
+  pipeline, só adicionando cargos/filtros.
+- Trocar SQLite por Postgres quando for pra VPS (ver seção "Banco" acima).

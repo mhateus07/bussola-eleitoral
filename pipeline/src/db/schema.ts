@@ -44,3 +44,20 @@ export const candidatos = sqliteTable("candidatos", {
 
 export type CandidatoRow = typeof candidatos.$inferSelect;
 export type NovoCandidatoRow = typeof candidatos.$inferInsert;
+
+/**
+ * Caminho na política — cruzado por CPF contra ciclos eleitorais
+ * anteriores (ver src/ingest/historico.ts). Chave composta porque um
+ * mesmo CPF pode ter mais de uma candidatura no mesmo ano só se cargo/uf
+ * mudarem (não deveria acontecer, mas a chave protege contra duplicata).
+ */
+export const candidaturasAnteriores = sqliteTable("candidaturas_anteriores", {
+  cpf: text("cpf").notNull(),
+  ano: integer("ano").notNull(),
+  cargo: text("cargo").notNull(),
+  uf: text("uf").notNull(),
+  resultado: text("resultado"),
+  dtGeracao: text("dt_geracao").notNull(),
+});
+
+export type NovaCandidaturaAnteriorRow = typeof candidaturasAnteriores.$inferInsert;
