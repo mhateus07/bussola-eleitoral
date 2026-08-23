@@ -1,0 +1,30 @@
+# dependências
+node_modules/
+.pnpm-store/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# build / cache
+.next/
+dist/
+build/
+.cache/
+*.log
+
+# ambiente
+.env
+.env.local
+.env.*.local
+
+# dados baixados (grandes) — não versionar dumps do TSE
+data/raw/
+*.csv
+!docs/**/*.csv
+
+# sistema
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
