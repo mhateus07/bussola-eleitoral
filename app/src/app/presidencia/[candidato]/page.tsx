@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { candidatoPorId } from "@/data/mock-candidatos";
+import { buscarCandidatoPorSlug } from "@/lib/candidatos";
 import FichaCandidato from "@/components/FichaCandidato";
 
 export default async function CandidatoPresidencaPage({
@@ -9,7 +9,7 @@ export default async function CandidatoPresidencaPage({
   params: Promise<{ candidato: string }>;
 }) {
   const { candidato } = await params;
-  const c = candidatoPorId(candidato);
+  const c = buscarCandidatoPorSlug(candidato);
   if (!c || c.cargo !== "presidente") notFound();
 
   return (

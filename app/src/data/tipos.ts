@@ -49,6 +49,7 @@ export interface Candidato {
   escolaridade: DadoComFonte<string>;
   situacao: DadoComFonte<string>;
   bensTotal: DadoComFonte<number>;
+  receitasTotal: DadoComFonte<number>;
   gastosTotal: DadoComFonte<number>;
   propostaGoverno?: DadoComFonte<string>;
   caminhoPolitico: CandidaturaAnterior[];

@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { candidatosPresidente } from "@/data/mock-candidatos";
+import { listarCandidatosPresidente } from "@/lib/candidatos";
 
 export default function PresidenciaPage() {
-  const candidatos = candidatosPresidente();
+  const candidatos = listarCandidatosPresidente();
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">

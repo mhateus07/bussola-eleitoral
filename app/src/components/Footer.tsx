@@ -3,12 +3,14 @@ export default function Footer() {
     <footer className="border-t border-[var(--line)] bg-[var(--surface)] py-6">
       <div className="mx-auto max-w-5xl px-4 text-sm text-[var(--muted)] sm:px-6">
         <p>
-          Bússola Eleitoral — protótipo em desenvolvimento da Impulsio
-          Digital. Os candidatos e dados exibidos nesta versão são{" "}
-          <strong>fictícios</strong> e servem apenas para demonstrar a
-          navegação e o formato das fichas. No produto final, cada
-          informação virá de fonte oficial (TSE, TCU, Câmara e Senado) com
-          link para o documento original.
+          Bússola Eleitoral — em desenvolvimento pela Impulsio Digital. Os
+          dados de candidatos são <strong>reais</strong>, do Portal de Dados
+          Abertos do TSE, mas esta versão cobre só a Fase 1 (Presidente e
+          Governador — camada verde: registro, escolaridade, bens e
+          finanças de campanha). Campos sem fonte oficial disponível ainda
+          aparecem como &quot;não informado&quot; — nunca inferidos. Processos e
+          situação de inelegibilidade entram numa fase seguinte, com
+          validação jurídica prévia.
         </p>
       </div>
     </footer>

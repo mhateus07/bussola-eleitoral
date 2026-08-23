@@ -34,10 +34,11 @@ export default function FichaCandidato({ candidato }: { candidato: Candidato }) 
       </section>
 
       <section>
-        <h2 className="mb-2 text-base">Bens e gastos de campanha</h2>
+        <h2 className="mb-2 text-base">Bens e finanças de campanha</h2>
         <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] px-4">
           <CampoFonte label="Bens declarados (total)" dado={c.bensTotal} formatar={moeda} />
-          <CampoFonte label="Gastos de campanha (total)" dado={c.gastosTotal} formatar={moeda} />
+          <CampoFonte label="Receitas de campanha (total)" dado={c.receitasTotal} formatar={moeda} />
+          <CampoFonte label="Despesas de campanha (total)" dado={c.gastosTotal} formatar={moeda} />
         </div>
       </section>
 
@@ -45,7 +46,7 @@ export default function FichaCandidato({ candidato }: { candidato: Candidato }) 
         <section>
           <h2 className="mb-2 text-base">Proposta de governo</h2>
           <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] px-4">
-            <CampoFonte label="Resumo da proposta" dado={c.propostaGoverno} />
+            <CampoFonte label="Documento oficial" dado={c.propostaGoverno} />
           </div>
         </section>
       )}

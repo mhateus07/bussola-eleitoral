@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import brmap from "@/data/brmap.json";
 import { CARGOS, type CargoSlug } from "@/data/tipos";
-import { candidatoPorId } from "@/data/mock-candidatos";
+import { buscarCandidatoPorSlug } from "@/lib/candidatos";
 import FichaCandidato from "@/components/FichaCandidato";
 
 type BrMapData = { paths: Record<string, { n: string }> };
@@ -16,7 +16,7 @@ export default async function CandidatoPage({
   const { uf, cargo, candidato } = await params;
   const ufCode = uf.toUpperCase();
   const estado = paths[ufCode];
-  const c = candidatoPorId(candidato);
+  const c = buscarCandidatoPorSlug(candidato);
   if (!estado || !c || c.uf !== ufCode || c.cargo !== (cargo as CargoSlug)) {
     notFound();
   }

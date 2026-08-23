@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import brmap from "@/data/brmap.json";
 import { CARGOS, CARGOS_ESTADUAIS, type CargoSlug } from "@/data/tipos";
-import { candidatosPorEstadoECargo } from "@/data/mock-candidatos";
+import { listarCandidatos } from "@/lib/candidatos";
 
 type BrMapData = { paths: Record<string, { n: string }> };
 const { paths } = brmap as BrMapData;
@@ -18,7 +18,8 @@ export default async function CargoPage({
   if (!estado || !CARGOS_ESTADUAIS.includes(cargo as CargoSlug)) notFound();
 
   const cargoSlug = cargo as CargoSlug;
-  const candidatos = candidatosPorEstadoECargo(ufCode, cargoSlug);
+  const candidatos = listarCandidatos({ uf: ufCode, cargo: cargoSlug });
+  const cargoCoberto = cargoSlug === "governador";
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
@@ -36,20 +37,19 @@ export default async function CargoPage({
         {CARGOS[cargoSlug].nome} — {estado.n}
       </h1>
 
-      {candidatos.length === 0 ? (
+      {!cargoCoberto ? (
         <div className="rounded-[var(--radius)] border border-dashed border-[var(--line)] px-5 py-8 text-center text-[var(--muted)]">
           <p>
-            Neste protótipo, os candidatos de exemplo estão só em{" "}
-            <strong className="text-[var(--ink)]">Minas Gerais</strong> (
-            {CARGOS.governador.nome}) e na{" "}
-            <Link href="/presidencia" className="text-[var(--brand-ink)] underline">
-              Presidência
-            </Link>
-            .
+            A Bússola Eleitoral cobre {CARGOS.presidente.nome} e{" "}
+            {CARGOS.governador.nome} nesta fase (Fase 1 — Executivo).
             <br />
-            No produto real, todos os estados e cargos são preenchidos com
-            dados do TSE.
+            {CARGOS[cargoSlug].nome} entra numa fase seguinte, junto com o
+            resto do Legislativo.
           </p>
+        </div>
+      ) : candidatos.length === 0 ? (
+        <div className="rounded-[var(--radius)] border border-dashed border-[var(--line)] px-5 py-8 text-center text-[var(--muted)]">
+          <p>Nenhum candidato encontrado para {estado.n}.</p>
         </div>
       ) : (
         <ul className="flex flex-col gap-3">

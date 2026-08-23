@@ -36,15 +36,11 @@ export default function Home() {
       <section>
         <div className="mb-1 flex items-baseline justify-between gap-3">
           <h2>Escolha o seu estado</h2>
-          <span className="text-sm text-[var(--muted)]">
-            Governador · Senador · Deputados
-          </span>
+          <span className="text-sm text-[var(--muted)]">Governador</span>
         </div>
         <BrazilMap />
         <p className="mt-4 text-center text-sm text-[var(--muted)]">
-          Clique em um estado para ver os cargos.{" "}
-          <strong className="text-[var(--ink)]">Minas Gerais</strong> está
-          com dados de exemplo neste protótipo.
+          Clique em um estado para ver os candidatos a Governador.
         </p>
       </section>
     </div>

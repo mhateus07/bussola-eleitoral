@@ -46,7 +46,9 @@ export async function ingerirCandidatos(dataDir: string): Promise<CandidatoRegis
       cpf: row.NR_CPF_CANDIDATO,
       partidoSigla: row.SG_PARTIDO,
       partidoNome: row.NM_PARTIDO,
-      coligacaoNome: normalizarPlaceholder(row.NM_COLIGACAO),
+      // "PARTIDO ISOLADO" é o TSE dizendo "não há coligação", não um nome real
+      coligacaoNome:
+        row.NM_COLIGACAO === "PARTIDO ISOLADO" ? null : normalizarPlaceholder(row.NM_COLIGACAO),
       escolaridade: normalizarPlaceholder(row.DS_GRAU_INSTRUCAO),
       situacaoCandidatura: normalizarPlaceholder(row.DS_SITUACAO_CANDIDATURA),
       dtGeracao: `${row.DT_GERACAO} ${row.HH_GERACAO}`,

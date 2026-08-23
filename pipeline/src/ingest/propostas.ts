@@ -35,7 +35,9 @@ export async function ingerirPropostaGoverno(
     const sq = [...sqCandidatos].find((id) => arquivo.includes(id));
     if (!sq) continue;
     resultado.set(sq, {
-      arquivo: path.join("proposta_governo", uf, uf, arquivo),
+      // sempre "/" (mesmo no Windows) — este caminho vira segmento de URL
+      // na rota que serve o PDF, não um path de filesystem
+      arquivo: ["proposta_governo", uf, uf, arquivo].join("/"),
       dtGeracao,
     });
   }
