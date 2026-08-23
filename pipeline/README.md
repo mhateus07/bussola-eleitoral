@@ -1,0 +1,77 @@
+# Pipeline de ingestão — Bússola Eleitoral
+
+Baixa os dados abertos do TSE (Portal de Dados Abertos) e popula um banco
+SQLite local com a **camada verde** da Fase 1: candidatos ao Executivo
+nacional — Presidente e os 27 Governadores (ver `docs/conceito.md` §7).
+
+## Rodar
+
+```bash
+cd pipeline
+npm install
+npm run ingest                    # Fase 1 completa (Presidente + 27 estados)
+npm run ingest -- --uf=MG --uf=BR # só um subconjunto, pra testar rápido
+```
+
+Gera `pipeline/data/bussola.db` (SQLite, gitignored) e re-hospeda os PDFs de
+proposta de governo em `pipeline/data/extraido/proposta_governo/` (também
+gitignorado — são ~200MB+ de dados baixados, nunca commitar).
+
+## O que é ingerido e de onde
+
+| Campo na ficha | Dataset TSE | Observação |
+|---|---|---|
+| Registro (nome, número, partido, coligação) | `consulta_cand` | |
+| Escolaridade | `consulta_cand` (`DS_GRAU_INSTRUCAO`) | |
+| Situação da candidatura | `consulta_cand` (`DS_SITUACAO_CANDIDATURA`) | Fica `null` até o TSE decidir o deferimento — não inventar "deferido" |
+| Bens declarados (total) | `bem_candidato` | Soma de `VR_BEM_CANDIDATO` por candidato |
+| Receitas/despesas de campanha (total) | `prestacao_de_contas_eleitorais_candidatos` | Despesa só tem `SQ_PRESTADOR_CONTAS`; o vínculo com o candidato vem de `receitas_candidatos` (ver `src/ingest/financas.ts`) |
+| Proposta de governo | `proposta_governo_{UF}.zip` | PDF por candidato — não extraímos texto (evita resumo por IA não rotulado); guardamos o PDF oficial |
+
+Todo campo "placeholder" do TSE (`#NE`, `#NULO`, `-1`, `-3`, `-4`) é
+normalizado para `null` (`src/lib/csv.ts`) — a UI mostra "não informado",
+nunca um valor inferido.
+
+## Coisas específicas do TSE que valem lembrar
+
+- **`cdn.tse.jus.br` bloqueia `curl`/`wget`** (bot-protection da Akamai por
+  fingerprint de TLS), mas responde ao `fetch` nativo do Node. O pipeline
+  *precisa* rodar em Node — não portar o download pra um script de shell
+  puro sem testar de novo.
+- CSVs em **ISO-8859-1**, delimitador `;`, tudo entre aspas, decimal com
+  vírgula (`"29000,00"`).
+- `DS_CARGO` vem como texto (`"PRESIDENTE"`, `"GOVERNADOR"`) — o TSE não
+  documenta os códigos numéricos (`CD_CARGO`) de forma estável, então
+  filtramos por string.
+- `NR_CPF_CANDIDATO` vem **sem máscara** no CSV (é dado público do TSE,
+  usado aqui só como chave interna anti-homônimo — ver CLAUDE.md regra 4).
+  Nunca expor cru numa resposta de API pública nem na UI.
+- Não existe link estável e previsível para a ficha de um candidato no
+  DivulgaCandContas (SPA em Angular com rotas não óbvias) — por ora a
+  "fonte" de cada campo aponta pro dataset oficial + data de geração do
+  arquivo. Refinar isso é um próximo passo, não um bloqueador.
+
+## Banco
+
+SQLite local (`pipeline/data/bussola.db`) via `drizzle-orm/sqlite-proxy` +
+`node:sqlite` (módulo nativo do Node 22+, sem compilação). Não usamos
+`better-sqlite3` porque exige Visual Studio Build Tools pra compilar em
+Windows, e esta máquina não tem — dá pra reconsiderar se o pipeline rodar
+em CI/Linux, mas `node:sqlite` já resolve sem essa dependência extra.
+
+Schema em `src/db/schema.ts`; `criarSchema()` em `src/db/client.ts` cria a
+tabela na primeira execução (não usamos migrations formais ainda — uma
+tabela só, ainda não vale a complexidade).
+
+Pra produção, a ideia é trocar SQLite por Postgres (a VPS Contabo do dono
+do projeto já está disponível pra isso) — o Drizzle facilita a troca de
+driver sem reescrever o schema/queries na maior parte.
+
+## Próximos passos (fora do escopo desta ingestão)
+
+- Servir esses dados pro app Next.js (hoje ele usa `mock-candidatos.ts`)
+  via uma camada de API ou client de DB compartilhado.
+- Job agendado (cron) pra re-rodar a ingestão periodicamente — o TSE
+  atualiza os datasets 4x/dia durante o período eleitoral.
+- Camada sensível (processos, TCU) — Fase 1b, exige validação jurídica
+  antes (ver CLAUDE.md).

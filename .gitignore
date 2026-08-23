@@ -20,11 +20,15 @@ build/
 
 # dados baixados (grandes) — não versionar dumps do TSE
 data/raw/
+pipeline/data/
 *.csv
 !docs/**/*.csv
+*.db
+*.db-*
 
 # sistema
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
+.claude/

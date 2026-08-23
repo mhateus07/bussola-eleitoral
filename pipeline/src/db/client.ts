@@ -1,0 +1,60 @@
+import { DatabaseSync } from "node:sqlite";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { mkdirSync } from "node:fs";
+import { drizzle } from "drizzle-orm/sqlite-proxy";
+import * as schema from "./schema.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+export const DB_PATH = path.join(__dirname, "..", "..", "data", "bussola.db");
+mkdirSync(path.dirname(DB_PATH), { recursive: true });
+
+const sqlite = new DatabaseSync(DB_PATH);
+sqlite.exec("PRAGMA journal_mode = WAL;");
+
+/**
+ * Não existe driver `node:sqlite` pronto nesta versão do drizzle-orm
+ * (só better-sqlite3/bun/op-sqlite, que exigem binário nativo — sem
+ * Visual Studio Build Tools nesta máquina não compilam). Usamos o
+ * driver `sqlite-proxy`, que aceita qualquer client via callback, e
+ * plugamos o `node:sqlite` embutido no Node 22+ nele. `node:sqlite`
+ * retorna linhas como objetos; convertê-las para array de valores
+ * (via Object.values) porque o `sqlite-proxy` espera modo array.
+ */
+export const db = drizzle(async (sqlText, params, method) => {
+  const stmt = sqlite.prepare(sqlText);
+  if (method === "run") {
+    stmt.run(...params);
+    return { rows: [] };
+  }
+  const rows = stmt.all(...params) as Record<string, unknown>[];
+  return { rows: rows.map((r) => Object.values(r)) };
+}, { schema });
+
+export function criarSchema() {
+  sqlite.exec(`
+    CREATE TABLE IF NOT EXISTS candidatos (
+      sq_candidato TEXT PRIMARY KEY,
+      cargo TEXT NOT NULL,
+      uf TEXT NOT NULL,
+      numero TEXT NOT NULL,
+      nome_urna TEXT NOT NULL,
+      nome_completo TEXT NOT NULL,
+      cpf TEXT NOT NULL,
+      partido_sigla TEXT NOT NULL,
+      partido_nome TEXT NOT NULL,
+      coligacao_nome TEXT,
+      escolaridade TEXT,
+      situacao_candidatura TEXT,
+      cand_dt_geracao TEXT NOT NULL,
+      bens_total REAL,
+      bens_dt_geracao TEXT,
+      receitas_total REAL,
+      despesas_total REAL,
+      financas_dt_geracao TEXT,
+      proposta_governo_arquivo TEXT,
+      proposta_dt_geracao TEXT,
+      atualizado_em TEXT NOT NULL
+    );
+  `);
+}
