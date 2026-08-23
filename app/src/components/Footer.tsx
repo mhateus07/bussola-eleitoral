@@ -5,12 +5,12 @@ export default function Footer() {
         <p>
           Bússola Eleitoral — em desenvolvimento pela Impulsio Digital. Os
           dados de candidatos são <strong>reais</strong>, do Portal de Dados
-          Abertos do TSE, mas esta versão cobre só a Fase 1 (Presidente e
-          Governador — camada verde: registro, escolaridade, bens e
-          finanças de campanha). Campos sem fonte oficial disponível ainda
-          aparecem como &quot;não informado&quot; — nunca inferidos. Processos e
-          situação de inelegibilidade entram numa fase seguinte, com
-          validação jurídica prévia.
+          Abertos do TSE — Presidente, Governador, Senador, Deputado Federal
+          e Deputado Estadual, sempre camada verde (registro, escolaridade,
+          bens e finanças de campanha). Campos sem fonte oficial disponível
+          ainda aparecem como &quot;não informado&quot; — nunca inferidos.
+          Processos e situação de inelegibilidade entram numa fase seguinte,
+          com validação jurídica prévia.
         </p>
       </div>
     </footer>

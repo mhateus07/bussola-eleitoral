@@ -1,11 +1,11 @@
 import path from "node:path";
 import { baixarZip, extrairZip } from "../lib/download.js";
 import { lerCsvTse, normalizarPlaceholder } from "../lib/csv.js";
-import { CARGOS_FASE_1, FONTES } from "../sources.js";
+import { FONTES, type CargoSlug } from "../sources.js";
 
 export interface CandidatoRegistro {
   sqCandidato: string;
-  cargo: "presidente" | "governador";
+  cargo: CargoSlug;
   uf: string;
   numero: string;
   nomeUrna: string;
@@ -19,9 +19,18 @@ export interface CandidatoRegistro {
   dtGeracao: string;
 }
 
-const CARGO_SLUG: Record<string, "presidente" | "governador"> = {
+/**
+ * DEPUTADO DISTRITAL só existe no DF (não tem municípios, então a casa
+ * legislativa local se chama "distrital", não "estadual") — mapeia pro
+ * mesmo slug de deputado-estadual, é o mesmo nível de mandato.
+ */
+const CARGO_SLUG: Record<string, CargoSlug> = {
   PRESIDENTE: "presidente",
   GOVERNADOR: "governador",
+  SENADOR: "senador",
+  "DEPUTADO FEDERAL": "deputado-federal",
+  "DEPUTADO ESTADUAL": "deputado-estadual",
+  "DEPUTADO DISTRITAL": "deputado-estadual",
 };
 
 export async function ingerirCandidatos(dataDir: string): Promise<CandidatoRegistro[]> {
@@ -34,7 +43,7 @@ export async function ingerirCandidatos(dataDir: string): Promise<CandidatoRegis
 
   for await (const row of lerCsvTse(csvPath)) {
     const cargoSlug = CARGO_SLUG[row.DS_CARGO];
-    if (!cargoSlug || !CARGOS_FASE_1.includes(row.DS_CARGO as never)) continue;
+    if (!cargoSlug) continue;
 
     resultado.push({
       sqCandidato: row.SQ_CANDIDATO,

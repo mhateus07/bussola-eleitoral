@@ -31,6 +31,22 @@ export const db = drizzle(async (sqlText, params, method) => {
   return { rows: rows.map((r) => Object.values(r)) };
 }, { schema });
 
+/**
+ * Fase 1c multiplicou o volume por ~90x (de ~200 pra ~20 mil candidatos
+ * com Senador/Deputados) — sem transação, cada insert commita sozinho no
+ * WAL e o ingest inteiro fica visivelmente mais lento.
+ */
+export function transacao(fn: () => void) {
+  sqlite.exec("BEGIN");
+  try {
+    fn();
+    sqlite.exec("COMMIT");
+  } catch (err) {
+    sqlite.exec("ROLLBACK");
+    throw err;
+  }
+}
+
 export function criarSchema() {
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS candidatos (

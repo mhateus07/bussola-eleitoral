@@ -35,14 +35,20 @@ export const FONTES = {
   },
 } as const;
 
-/**
- * Fase 1 (MVP) por docs/conceito.md §7: só Executivo nacional —
- * presidente (UF "BR") e governadores dos 27 estados/DF.
- * Cargos e UFs identificados por texto (DS_CARGO), nunca por código
- * numérico — o TSE não documenta os códigos de forma estável.
- */
-export const CARGOS_FASE_1 = ["PRESIDENTE", "GOVERNADOR"] as const;
+export type CargoSlug =
+  | "presidente"
+  | "governador"
+  | "senador"
+  | "deputado-federal"
+  | "deputado-estadual";
 
-export function ufsFase1(): readonly string[] {
+/**
+ * Escopo coberto até agora (Fase 1 + 1c, docs/conceito.md §7): Executivo
+ * nacional (presidente, UF "BR") + Legislativo/Executivo estadual (os 27
+ * estados/DF). Cargos identificados por texto (DS_CARGO), nunca por
+ * código numérico — o TSE não documenta os códigos de forma estável.
+ * Falta só a camada sensível (Fase 1b, exige validação jurídica antes).
+ */
+export function ufsCobertas(): readonly string[] {
   return ["BR", ...UFS];
 }

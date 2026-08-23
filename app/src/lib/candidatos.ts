@@ -1,7 +1,12 @@
 import "server-only";
 import type { CandidatoRow } from "./db";
-import { buscarCandidatoPorSq, buscarCandidatos, buscarHistoricoPorCpf } from "./db";
-import type { Candidato, CandidaturaAnterior, CargoSlug } from "@/data/tipos";
+import {
+  buscarCandidatoPorSq,
+  buscarCandidatos,
+  buscarHistoricoPorCpf,
+  buscarResumoCandidatos,
+} from "./db";
+import type { Candidato, CandidatoResumo, CandidaturaAnterior, CargoSlug } from "@/data/tipos";
 import { slugCandidato, sqCandidatoDoSlug } from "./slug";
 import { linkDivulgaCandContas } from "./divulgacandcontas";
 
@@ -93,8 +98,17 @@ export function mapRowParaCandidato(row: CandidatoRow, incluirHistorico = false)
   };
 }
 
-export function listarCandidatos(filtro: { uf?: string; cargo?: string }): Candidato[] {
-  return buscarCandidatos(filtro).map((row) => mapRowParaCandidato(row));
+export function listarResumoCandidatos(filtro: {
+  uf?: string;
+  cargo?: string;
+}): CandidatoResumo[] {
+  return buscarResumoCandidatos(filtro).map((row) => ({
+    id: slugCandidato(row.sq_candidato, row.nome_urna),
+    numero: row.numero,
+    nomeUrna: row.nome_urna,
+    partido: `${row.partido_sigla} — ${row.partido_nome}`,
+    coligacao: row.coligacao_nome ?? undefined,
+  }));
 }
 
 export function listarCandidatosPresidente(): Candidato[] {

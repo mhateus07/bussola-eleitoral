@@ -57,6 +57,38 @@ export function buscarCandidatos(filtro: { uf?: string; cargo?: string } = {}): 
   return getDb().prepare(sql).all(...params) as unknown as CandidatoRow[];
 }
 
+export interface CandidatoResumoRow {
+  sq_candidato: string;
+  numero: string;
+  nome_urna: string;
+  partido_sigla: string;
+  partido_nome: string;
+  coligacao_nome: string | null;
+}
+
+/**
+ * Versão leve pra listagens grandes (Deputado Estadual de SP passa de
+ * 1400 candidatos) — sem os campos de fonte/data que só a ficha usa.
+ */
+export function buscarResumoCandidatos(filtro: {
+  uf?: string;
+  cargo?: string;
+}): CandidatoResumoRow[] {
+  let sql =
+    "SELECT sq_candidato, numero, nome_urna, partido_sigla, partido_nome, coligacao_nome FROM candidatos WHERE 1=1";
+  const params: string[] = [];
+  if (filtro.uf) {
+    sql += " AND uf = ?";
+    params.push(filtro.uf.toUpperCase());
+  }
+  if (filtro.cargo) {
+    sql += " AND cargo = ?";
+    params.push(filtro.cargo);
+  }
+  sql += " ORDER BY CAST(numero AS INTEGER)";
+  return getDb().prepare(sql).all(...params) as unknown as CandidatoResumoRow[];
+}
+
 export function buscarCandidatoPorSq(sqCandidato: string): CandidatoRow | undefined {
   return getDb()
     .prepare("SELECT * FROM candidatos WHERE sq_candidato = ?")

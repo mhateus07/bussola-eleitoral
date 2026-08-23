@@ -38,6 +38,15 @@ export interface CandidaturaAnterior {
   resultado: string;
 }
 
+/** Versão leve pra listagens grandes — ver CampoFonte/FichaCandidato pro tipo completo. */
+export interface CandidatoResumo {
+  id: string;
+  numero: string;
+  nomeUrna: string;
+  partido: string;
+  coligacao?: string;
+}
+
 export interface Candidato {
   id: string;
   cargo: CargoSlug;

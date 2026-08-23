@@ -1,16 +1,19 @@
 # Pipeline de ingestão — Bússola Eleitoral
 
 Baixa os dados abertos do TSE (Portal de Dados Abertos) e popula um banco
-SQLite local com a **camada verde** da Fase 1: candidatos ao Executivo
-nacional — Presidente e os 27 Governadores (ver `docs/conceito.md` §7).
+SQLite local com a **camada verde** de Fase 1 + 1c: Presidente, Governador,
+Senador, Deputado Federal e Deputado Estadual/Distrital, nos 27 estados +
+DF (ver `docs/conceito.md` §7). Faltam só processos/TCU (Fase 1b, exige
+validação jurídica antes).
 
 ## Rodar
 
 ```bash
 cd pipeline
 npm install
-npm run ingest                    # Fase 1 completa (Presidente + 27 estados)
-npm run ingest -- --uf=MG --uf=BR # só um subconjunto, pra testar rápido
+npm run ingest                                    # tudo (~19.800 candidaturas)
+npm run ingest -- --uf=MG --uf=BR                 # só um recorte de UF
+npm run ingest -- --uf=SP --cargo=senador         # UF + cargo, bom pra testar rápido
 ```
 
 Gera `pipeline/data/bussola.db` (SQLite, gitignored) e re-hospeda os PDFs de
@@ -26,7 +29,7 @@ gitignorado — são ~200MB+ de dados baixados, nunca commitar).
 | Situação da candidatura | `consulta_cand` (`DS_SITUACAO_CANDIDATURA`) | Fica `null` até o TSE decidir o deferimento — não inventar "deferido" |
 | Bens declarados (total) | `bem_candidato` | Soma de `VR_BEM_CANDIDATO` por candidato |
 | Receitas/despesas de campanha (total) | `prestacao_de_contas_eleitorais_candidatos` | Despesa só tem `SQ_PRESTADOR_CONTAS`; o vínculo com o candidato vem de `receitas_candidatos` (ver `src/ingest/financas.ts`) |
-| Proposta de governo | `proposta_governo_{UF}.zip` | PDF por candidato — não extraímos texto (evita resumo por IA não rotulado); guardamos o PDF oficial |
+| Proposta de governo | `proposta_governo_{UF}.zip` | PDF por candidato, **só Executivo** (não é obrigatório pro Legislativo — a ficha esconde a seção pra Senador/Deputados, não mostra "não informado") — não extraímos texto, guardamos o PDF oficial |
 | Caminho na política | `consulta_cand_{2022,2020,2018}` | Cruzado por CPF contra ciclos anteriores (2 gerais + 1 municipal); resultado vem de `DS_SIT_TOT_TURNO` — ver `src/ingest/historico.ts` |
 
 Todo campo "placeholder" do TSE (`#NE`, `#NULO`, `-1`, `-3`, `-4`) é
@@ -47,6 +50,10 @@ nunca um valor inferido.
 - `NR_CPF_CANDIDATO` vem **sem máscara** no CSV (é dado público do TSE,
   usado aqui só como chave interna anti-homônimo — ver CLAUDE.md regra 4).
   Nunca expor cru numa resposta de API pública nem na UI.
+- **DF não tem "Deputado Estadual"**, tem `"DEPUTADO DISTRITAL"` (Distrito
+  Federal não tem municípios, então o mandato equivalente tem outro nome).
+  Mapeado pro mesmo slug `deputado-estadual` em `src/ingest/candidatos.ts`
+  — confirmado batendo 429/429 com o total oficial do DivulgaCandContas.
 - **Link por candidato no DivulgaCandContas** (não documentado, achado
   navegando o site manualmente): `#/candidato/{REGIAO}/{UF}/20322002026/
   {SQ_CANDIDATO}/2026/{UF}`, onde REGIAO é a macro-região IBGE do estado
@@ -94,6 +101,4 @@ completo (Fase 1) automático.
 
 - Camada sensível (processos, TCU) — Fase 1b, exige validação jurídica
   antes (ver CLAUDE.md).
-- Fase 1c — Senador e Deputados (federal/estadual), mesma arquitetura de
-  pipeline, só adicionando cargos/filtros.
 - Trocar SQLite por Postgres quando for pra VPS (ver seção "Banco" acima).

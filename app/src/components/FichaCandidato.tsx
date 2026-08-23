@@ -42,7 +42,7 @@ export default function FichaCandidato({ candidato }: { candidato: Candidato }) 
         </div>
       </section>
 
-      {c.propostaGoverno && (
+      {CARGOS[c.cargo].executivo && c.propostaGoverno && (
         <section>
           <h2 className="mb-2 text-base">Proposta de governo</h2>
           <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] px-4">
