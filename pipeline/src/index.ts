@@ -32,7 +32,8 @@ async function main() {
   if (cargosAlvo) console.log(`Cargos: ${[...cargosAlvo].join(", ")}`);
 
   console.log("→ Candidatos (registro, escolaridade, situação)...");
-  const todosCandidatos = await ingerirCandidatos(DATA_DIR);
+  const atualizar = process.argv.includes("--atualizar");
+  const todosCandidatos = await ingerirCandidatos(DATA_DIR, { forcar: atualizar });
   const registros = todosCandidatos.filter(
     (c) => ufsAlvo.has(c.uf) && (!cargosAlvo || cargosAlvo.has(c.cargo)),
   );
@@ -83,6 +84,7 @@ async function main() {
           coligacaoNome: c.coligacaoNome,
           escolaridade: c.escolaridade,
           situacaoCandidatura: c.situacaoCandidatura,
+          resultado: c.resultado,
           candDtGeracao: c.dtGeracao,
           bensTotal: b?.total ?? null,
           bensDtGeracao: b?.dtGeracao ?? null,
@@ -107,6 +109,7 @@ async function main() {
             coligacaoNome: c.coligacaoNome,
             escolaridade: c.escolaridade,
             situacaoCandidatura: c.situacaoCandidatura,
+            resultado: c.resultado,
             candDtGeracao: c.dtGeracao,
             bensTotal: b?.total ?? null,
             bensDtGeracao: b?.dtGeracao ?? null,

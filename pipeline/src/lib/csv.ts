@@ -48,21 +48,37 @@ export function normalizarPlaceholder(v: string | undefined): string | null {
   return trimmed;
 }
 
+/**
+ * Também serve pros CSVs da Câmara, que usam o mesmo formato mas em
+ * UTF-8 com BOM (passar encoding "utf8").
+ */
 export async function* lerCsvTse(
   caminho: string,
   delimiter = ";",
+  encoding: BufferEncoding = "latin1",
 ): AsyncGenerator<Record<string, string>> {
   const rl = createInterface({
-    input: createReadStream(caminho, { encoding: "latin1" }),
+    input: createReadStream(caminho, { encoding }),
     crlfDelay: Infinity,
   });
 
   let header: string[] | null = null;
-  for await (const line of rl) {
+  // campo entre aspas pode ter quebra de linha (ementas da Câmara têm):
+  // enquanto o nº de aspas acumulado for ímpar, o registro continua na
+  // próxima linha ("" escapado soma 2, não altera a paridade)
+  let pendente = "";
+  let aspas = 0;
+  for await (const linha of rl) {
+    pendente = pendente ? `${pendente}\n${linha}` : linha;
+    for (const ch of linha) if (ch === '"') aspas++;
+    if (aspas % 2 === 1) continue;
+    const line = pendente;
+    pendente = "";
+    aspas = 0;
     if (line.length === 0) continue;
     const fields = parseLine(line, delimiter);
     if (!header) {
-      header = fields;
+      header = fields.map((f, i) => (i === 0 ? f.replace(/^\uFEFF/, "") : f));
       continue;
     }
     const row: Record<string, string> = {};

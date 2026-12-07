@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "ingest": "tsx src/index.ts"
+    "ingest": "tsx src/index.ts",
+    "mandatos": "tsx src/mandatos.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.5",

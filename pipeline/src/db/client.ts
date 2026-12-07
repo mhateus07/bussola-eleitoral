@@ -62,6 +62,7 @@ export function criarSchema() {
       coligacao_nome TEXT,
       escolaridade TEXT,
       situacao_candidatura TEXT,
+      resultado TEXT,
       cand_dt_geracao TEXT NOT NULL,
       bens_total REAL,
       bens_dt_geracao TEXT,
@@ -82,5 +83,43 @@ export function criarSchema() {
       dt_geracao TEXT NOT NULL,
       PRIMARY KEY (cpf, ano, cargo, uf)
     );
+
+    CREATE TABLE IF NOT EXISTS mandatos (
+      id TEXT PRIMARY KEY,
+      cargo TEXT NOT NULL,
+      uf TEXT NOT NULL,
+      cpf TEXT NOT NULL,
+      nome_urna TEXT NOT NULL,
+      partido_sigla TEXT NOT NULL,
+      resultado TEXT NOT NULL,
+      inicio TEXT NOT NULL,
+      fim TEXT NOT NULL,
+      id_camara TEXT,
+      cod_senado TEXT,
+      id_almg TEXT,
+      atualizado_em TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS eventos (
+      id TEXT PRIMARY KEY,
+      mandato_id TEXT NOT NULL,
+      casa TEXT NOT NULL,
+      tipo TEXT NOT NULL,
+      data TEXT NOT NULL,
+      titulo TEXT NOT NULL,
+      descricao TEXT,
+      valor REAL,
+      fonte_nome TEXT NOT NULL,
+      fonte_url TEXT NOT NULL,
+      payload TEXT,
+      coletado_em TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS eventos_mandato_data ON eventos (mandato_id, data DESC);
   `);
+
+  // bancos criados antes da coluna `resultado` (eleitos 2026) existir
+  const colunas = sqlite.prepare("PRAGMA table_info(candidatos)").all() as { name: string }[];
+  if (!colunas.some((c) => c.name === "resultado")) {
+    sqlite.exec("ALTER TABLE candidatos ADD COLUMN resultado TEXT");
+  }
 }

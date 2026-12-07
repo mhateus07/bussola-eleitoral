@@ -23,6 +23,9 @@ export const candidatos = sqliteTable("candidatos", {
   coligacaoNome: text("coligacao_nome"),
   escolaridade: text("escolaridade"),
   situacaoCandidatura: text("situacao_candidatura"),
+  // DS_SIT_TOT_TURNO do turno mais recente ("ELEITO POR QP", "SUPLENTE"...);
+  // null até a totalização — nunca inferir resultado
+  resultado: text("resultado"),
   candDtGeracao: text("cand_dt_geracao").notNull(),
 
   // bens — de bem_candidato (soma de VR_BEM_CANDIDATO por candidato)
@@ -61,3 +64,47 @@ export const candidaturasAnteriores = sqliteTable("candidaturas_anteriores", {
 });
 
 export type NovaCandidaturaAnteriorRow = typeof candidaturasAnteriores.$inferInsert;
+
+/**
+ * Um mandato por eleito (chave = SQ_CANDIDATO da candidatura vencedora).
+ * É a tabela de vínculos entre os identificadores de cada fonte: CPF/TSE
+ * ↔ Câmara ↔ Senado ↔ ALMG. Vínculo null = ainda não casado (nunca casar
+ * só por nome — regra anti-homônimo do CLAUDE.md).
+ */
+export const mandatos = sqliteTable("mandatos", {
+  id: text("id").primaryKey(), // sq_candidato
+  cargo: text("cargo").notNull(),
+  uf: text("uf").notNull(),
+  cpf: text("cpf").notNull(), // uso interno; nunca expor
+  nomeUrna: text("nome_urna").notNull(),
+  partidoSigla: text("partido_sigla").notNull(),
+  resultado: text("resultado").notNull(),
+  inicio: text("inicio").notNull(), // data de posse prevista na Constituição
+  fim: text("fim").notNull(),
+  idCamara: text("id_camara"),
+  codSenado: text("cod_senado"),
+  idAlmg: text("id_almg"),
+  atualizadoEm: text("atualizado_em").notNull(),
+});
+
+/**
+ * Linha do tempo do mandato: um ato oficial por linha (voto, proposição,
+ * despesa...). Cada evento carrega a própria fonte e link (regra 2 do
+ * CLAUDE.md). `id` é determinístico por fonte, então reingerir é upsert.
+ */
+export const eventos = sqliteTable("eventos", {
+  id: text("id").primaryKey(),
+  mandatoId: text("mandato_id").notNull(),
+  casa: text("casa").notNull(), // 'camara' | 'senado' | 'almg' | 'governo-mg'
+  tipo: text("tipo").notNull(), // 'voto' | 'proposicao' | 'despesa'
+  data: text("data").notNull(), // ISO (YYYY-MM-DD ou com hora)
+  titulo: text("titulo").notNull(),
+  descricao: text("descricao"),
+  valor: real("valor"),
+  fonteNome: text("fonte_nome").notNull(),
+  fonteUrl: text("fonte_url").notNull(),
+  payload: text("payload"), // JSON com os campos crus da fonte
+  coletadoEm: text("coletado_em").notNull(),
+});
+
+export type NovoEventoRow = typeof eventos.$inferInsert;

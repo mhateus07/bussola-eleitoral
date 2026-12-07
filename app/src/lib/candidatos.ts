@@ -9,6 +9,7 @@ import {
 import type { Candidato, CandidatoResumo, CandidaturaAnterior, CargoSlug } from "@/data/tipos";
 import { slugCandidato, sqCandidatoDoSlug } from "./slug";
 import { linkDivulgaCandContas } from "./divulgacandcontas";
+import { resultadoLegivel } from "./resultado";
 
 function titleCase(texto: string): string {
   return texto
@@ -95,6 +96,15 @@ export function mapRowParaCandidato(row: CandidatoRow, incluirHistorico = false)
         }
       : { valor: null, fonte: FONTE_PROPOSTA_NOME },
     caminhoPolitico,
+    resultado: {
+      valor: row.resultado ? resultadoLegivel(row.resultado) : null,
+      fonte: FONTE_CANDIDATOS_NOME,
+      link: linkFicha,
+      data: formatarDataHora(row.cand_dt_geracao),
+    },
+    mandatoId: row.resultado?.startsWith("ELEITO")
+      ? slugCandidato(row.sq_candidato, row.nome_urna)
+      : undefined,
   };
 }
 
