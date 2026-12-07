@@ -1,4 +1,4 @@
-import { createWriteStream, existsSync, mkdirSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, renameSync, statSync } from "node:fs";
 import { pipeline as streamPipeline } from "node:stream/promises";
 import path from "node:path";
 import unzipper from "unzipper";
@@ -26,15 +26,42 @@ export async function baixarZip(
     return zipPath;
   }
 
-  const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
-  if (!res.ok || !res.body) {
-    throw new Error(`Falha ao baixar ${url}: HTTP ${res.status}`);
-  }
+  // o servidor da Câmara fecha a conexão no meio sem erro com frequência
+  // (veio proposicoes-2026.csv com 25, 29 e 33 de 40MB) — confere o
+  // Content-Length, tenta de novo e só promove o arquivo pro caminho final
+  // se veio inteiro. Esgotadas as tentativas, fica a última cópia completa
+  // (se houver) em vez de ingerir um arquivo cortado.
+  const tmpPath = `${zipPath}.parcial`;
+  const TENTATIVAS = 5;
+  for (let tentativa = 1; ; tentativa++) {
+    const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+    if (!res.ok || !res.body) {
+      throw new Error(`Falha ao baixar ${url}: HTTP ${res.status}`);
+    }
+    const esperado = Number(res.headers.get("content-length")) || null;
 
-  await streamPipeline(
-    res.body as unknown as NodeJS.ReadableStream,
-    createWriteStream(zipPath),
-  );
+    let recebido = 0;
+    try {
+      await streamPipeline(
+        res.body as unknown as NodeJS.ReadableStream,
+        createWriteStream(tmpPath),
+      );
+      recebido = statSync(tmpPath).size;
+    } catch (err) {
+      console.warn(`  conexão interrompida (${(err as Error).message})`);
+    }
+    if (recebido > 0 && (esperado === null || recebido === esperado)) break;
+    if (tentativa >= TENTATIVAS) {
+      if (existsSync(marker)) {
+        console.warn(`  ⚠ ${nomeArquivo}: download incompleto; usando a cópia anterior completa.`);
+        return zipPath;
+      }
+      throw new Error(`Download incompleto de ${url}: ${recebido} de ${esperado} bytes`);
+    }
+    console.warn(`  download incompleto (${recebido}/${esperado} bytes), tentando de novo...`);
+    await new Promise((r) => setTimeout(r, 2000 * tentativa));
+  }
+  renameSync(tmpPath, zipPath);
   createWriteStream(marker).end();
 
   return zipPath;

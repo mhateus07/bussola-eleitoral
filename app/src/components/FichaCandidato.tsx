@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CARGOS, type Candidato } from "@/data/tipos";
 import CampoFonte from "./CampoFonte";
 
@@ -25,9 +26,20 @@ export default function FichaCandidato({ candidato }: { candidato: Candidato }) 
         </div>
       </header>
 
+      {c.mandatoId && (
+        <Link
+          href={`/mandato/${c.mandatoId}`}
+          className="flex items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--brand)] bg-[var(--brand-soft)] px-4 py-3 transition-colors hover:border-[var(--brand-strong)]"
+        >
+          <span className="font-bold text-[var(--brand-ink)]">Acompanhar mandato</span>
+          <span className="flex-none text-sm font-bold text-[var(--brand-ink)]">→</span>
+        </Link>
+      )}
+
       <section>
         <h2 className="mb-2 text-base">Registro e situação</h2>
         <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface)] px-4">
+          <CampoFonte label="Resultado da eleição" dado={c.resultado} />
           <CampoFonte label="Situação da candidatura" dado={c.situacao} />
           <CampoFonte label="Escolaridade" dado={c.escolaridade} />
         </div>

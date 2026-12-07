@@ -50,3 +50,13 @@ Sugestão pragmática: Next.js + TypeScript + Tailwind no front; pipeline de ing
 ## Estado atual
 
 Fase de conceito + protótipo de UX concluídos. Próximo passo típico: mergulho técnico nos dados abertos do TSE (mapear campos reais e como baixar as propostas) e definição de stack/arquitetura para o MVP da camada verde.
+
+## Deploy
+<!-- Lido pela rotina /finalizar (regras globais em ~/.claude/CLAUDE.md). Edite à vontade. -->
+deploy automático: não
+merge automático: sim
+branch principal: master
+build/teste: (nenhum definido)
+comando de deploy: (sem deploy)
+verificação: -
+contexto: docs/Devlog.md

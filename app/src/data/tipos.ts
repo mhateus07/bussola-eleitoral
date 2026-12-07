@@ -63,4 +63,59 @@ export interface Candidato {
   gastosTotal: DadoComFonte<number>;
   propostaGoverno?: DadoComFonte<string>;
   caminhoPolitico: CandidaturaAnterior[];
+  resultado: DadoComFonte<string>;
+  /** slug da página de mandato, só para eleitos */
+  mandatoId?: string;
+}
+
+export type TipoEvento = "voto" | "proposicao" | "despesa";
+
+export const TIPOS_EVENTO: Record<TipoEvento, { nome: string; plural: string }> = {
+  voto: { nome: "Voto", plural: "Votos" },
+  proposicao: { nome: "Proposição", plural: "Proposições" },
+  despesa: { nome: "Despesa", plural: "Despesas" },
+};
+
+export const CASAS: Record<string, string> = {
+  camara: "Câmara dos Deputados",
+  senado: "Senado Federal",
+  almg: "Assembleia Legislativa de MG",
+  "governo-mg": "Governo de Minas Gerais",
+};
+
+/** Um ato oficial na linha do tempo — sempre com a própria fonte. */
+export interface EventoMandato {
+  id: string;
+  tipo: TipoEvento;
+  casa: string;
+  data: string; // ISO, com ou sem hora
+  titulo: string;
+  descricao?: string;
+  valor?: number;
+  fonte: string;
+  link: string;
+}
+
+export interface MandatoResumo {
+  id: string;
+  nomeUrna: string;
+  cargo: CargoSlug;
+  partido: string;
+}
+
+export interface Mandato extends MandatoResumo {
+  uf: string;
+  resultado: string;
+  inicio: string;
+  fim: string;
+  idCamara?: string;
+  atualizadoEm: string;
+}
+
+export interface ResumoTipoEvento {
+  tipo: TipoEvento;
+  total: number;
+  valorTotal?: number;
+  primeiraData: string;
+  ultimaData: string;
 }

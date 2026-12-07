@@ -52,3 +52,37 @@ export type CargoSlug =
 export function ufsCobertas(): readonly string[] {
   return ["BR", ...UFS];
 }
+
+/**
+ * Câmara dos Deputados — arquivos em lote do Portal de Dados Abertos
+ * (regerados toda madrugada). Preferimos o lote à API v2: a API não tem
+ * webhook, pagina de 100 em 100 e devolve 504 com frequência.
+ */
+const CAMARA_ARQ = "https://dadosabertos.camara.leg.br/arquivos";
+export const FONTES_CAMARA = {
+  nome: "Câmara dos Deputados — Dados Abertos",
+  votos: (ano: number) => `${CAMARA_ARQ}/votacoesVotos/csv/votacoesVotos-${ano}.csv`,
+  votacoes: (ano: number) => `${CAMARA_ARQ}/votacoes/csv/votacoes-${ano}.csv`,
+  votacoesProposicoes: (ano: number) =>
+    `${CAMARA_ARQ}/votacoesProposicoes/csv/votacoesProposicoes-${ano}.csv`,
+  proposicoes: (ano: number) => `${CAMARA_ARQ}/proposicoes/csv/proposicoes-${ano}.csv`,
+  proposicoesAutores: (ano: number) =>
+    `${CAMARA_ARQ}/proposicoesAutores/csv/proposicoesAutores-${ano}.csv`,
+  // a CEAP traz CPF + ideCadastro (= id do deputado na API) — é por ela
+  // que casamos eleito ↔ Câmara sem depender da API
+  ceap: (ano: number) => `https://www.camara.leg.br/cotas/Ano-${ano}.csv.zip`,
+  paginaProposicao: (id: string) => `https://www.camara.leg.br/propostas-legislativas/${id}`,
+  paginaDeputado: (id: string) => `https://www.camara.leg.br/deputados/${id}`,
+} as const;
+
+/**
+ * Posse e fim de mandato dos eleitos em 2026 (CF arts. 28, 44, 46 e 82,
+ * com a EC 111/2021 que moveu a posse do Executivo pra 5 e 6 de janeiro).
+ */
+export const PERIODO_MANDATO_2026: Record<CargoSlug, { inicio: string; fim: string }> = {
+  presidente: { inicio: "2027-01-05", fim: "2031-01-05" },
+  governador: { inicio: "2027-01-06", fim: "2031-01-06" },
+  senador: { inicio: "2027-02-01", fim: "2035-01-31" },
+  "deputado-federal": { inicio: "2027-02-01", fim: "2031-01-31" },
+  "deputado-estadual": { inicio: "2027-02-01", fim: "2031-01-31" },
+};

@@ -16,6 +16,7 @@ export interface CandidatoRegistro {
   coligacaoNome: string | null;
   escolaridade: string | null;
   situacaoCandidatura: string | null;
+  resultado: string | null;
   dtGeracao: string;
 }
 
@@ -33,19 +34,33 @@ const CARGO_SLUG: Record<string, CargoSlug> = {
   "DEPUTADO DISTRITAL": "deputado-estadual",
 };
 
-export async function ingerirCandidatos(dataDir: string): Promise<CandidatoRegistro[]> {
-  const zipPath = await baixarZip(FONTES.candidatos.zip, path.join(dataDir, "zips"));
+/**
+ * Com 2º turno o TSE publica uma linha por turno pro mesmo SQ_CANDIDATO;
+ * fica a do maior turno (é a que tem o resultado final). `forcar` baixa o
+ * zip de novo — o cache não expira sozinho e o resultado da eleição só
+ * aparece no arquivo depois da totalização.
+ */
+export async function ingerirCandidatos(
+  dataDir: string,
+  opts: { forcar?: boolean } = {},
+): Promise<CandidatoRegistro[]> {
+  const zipPath = await baixarZip(FONTES.candidatos.zip, path.join(dataDir, "zips"), opts);
   const extractDir = path.join(dataDir, "extraido", "consulta_cand");
   await extrairZip(zipPath, extractDir);
 
   const csvPath = path.join(extractDir, FONTES.candidatos.csvConsolidado);
-  const resultado: CandidatoRegistro[] = [];
+  const resultado = new Map<string, CandidatoRegistro & { turno: number }>();
 
   for await (const row of lerCsvTse(csvPath)) {
     const cargoSlug = CARGO_SLUG[row.DS_CARGO];
     if (!cargoSlug) continue;
 
-    resultado.push({
+    const turno = Number(row.NR_TURNO) || 1;
+    const atual = resultado.get(row.SQ_CANDIDATO);
+    if (atual && atual.turno >= turno) continue;
+
+    resultado.set(row.SQ_CANDIDATO, {
+      turno,
       sqCandidato: row.SQ_CANDIDATO,
       cargo: cargoSlug,
       uf: row.SG_UF,
@@ -60,9 +75,10 @@ export async function ingerirCandidatos(dataDir: string): Promise<CandidatoRegis
         row.NM_COLIGACAO === "PARTIDO ISOLADO" ? null : normalizarPlaceholder(row.NM_COLIGACAO),
       escolaridade: normalizarPlaceholder(row.DS_GRAU_INSTRUCAO),
       situacaoCandidatura: normalizarPlaceholder(row.DS_SITUACAO_CANDIDATURA),
+      resultado: normalizarPlaceholder(row.DS_SIT_TOT_TURNO),
       dtGeracao: `${row.DT_GERACAO} ${row.HH_GERACAO}`,
     });
   }
 
-  return resultado;
+  return [...resultado.values()].map(({ turno: _turno, ...c }) => c);
 }

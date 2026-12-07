@@ -97,6 +97,44 @@ Vale rodar com `--uf=` restrito nos primeiros testes de cron (mais rápido
 pra confirmar que o agendamento dispara certo) antes de deixar o escopo
 completo (Fase 1) automático.
 
+## Pós-eleição: mandatos e linha do tempo
+
+Proposta completa em `docs/proposta-pos-eleicao.md`. Fluxo:
+
+```bash
+npm run ingest -- --uf=MG --atualizar   # rebaixa o consulta_cand 2026 (cache não expira sozinho) e grava o resultado
+npm run mandatos -- --uf=MG             # eleitos → tabela mandatos + eventos da Câmara do ano corrente
+npm run mandatos -- --uf=MG --ano=2025  # outro ano de atividade
+```
+
+- `candidatos.resultado` = `DS_SIT_TOT_TURNO` do maior turno ("ELEITO POR
+  QP", "ELEITO POR MÉDIA", "SUPLENTE"...). Presidente fica `null` até o
+  2º turno ser totalizado. Vice-governador e suplentes de senador ainda não
+  são ingeridos.
+- `mandatos` é a tabela de vínculos: `id` = SQ_CANDIDATO, + `id_camara`,
+  `cod_senado`, `id_almg`. **Câmara casa por CPF** via CEAP (que traz `cpf`
+  + `ideCadastro`; o `deputados.csv` em lote vem com CPF vazio e a API v2
+  dá 504 com frequência). Estreantes só ganham id na posse (01/02/2027) —
+  rodar de novo depois. Senado e ALMG não expõem CPF: vínculo manual, nunca
+  só por nome.
+- `eventos` é a linha do tempo (voto, proposição, despesa), cada um com
+  `fonte_nome` + `fonte_url`. `id` determinístico por fonte → rodar de novo
+  é upsert, nunca duplica.
+
+Coisas da Câmara que valem lembrar:
+
+- CSVs em **UTF-8 com BOM** (TSE é Latin-1) e com **quebra de linha dentro
+  de campo** (ementas) — o `lerCsvTse` junta linhas enquanto houver aspa
+  aberta. Parser linha-a-linha corta registros silenciosamente.
+- O servidor de arquivos **corta downloads no meio sem erro** (proposicoes-2026.csv
+  veio com 25–33 de 40MB). `baixarZip` confere o `Content-Length`, tenta 5x e,
+  se não conseguir, mantém a última cópia completa.
+- CEAP não tem chave única por linha (rateio entre subcotas, linhas de
+  ajuste com valor 0, telefonia sem documento) — ver `eventosDespesas`.
+- Votação simbólica não tem voto individual: ausência de voto nominal **não**
+  é ausência do deputado. A proposição votada vem de `votacoesProposicoes`
+  (o campo da própria votação é "0" na maioria das de plenário).
+
 ## Próximos passos (fora do escopo desta ingestão)
 
 - Camada sensível (processos, TCU) — Fase 1b, exige validação jurídica
